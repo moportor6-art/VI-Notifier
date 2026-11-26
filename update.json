@@ -1,7 +1,7 @@
 {
   "versionCode": 3,
   "versionName": "0.3",
-  "apk": "https://github.com/moportor6-art/VI-Notifier/releases/download/v0.3/0.3.apk",
+  "apk": "https://raw.githubusercontent.com/moportor6-art/VI-Notifier/main/releases/0.3.apk",
   "ui": {
     "version": 3,
     "minVersionCode": 3,

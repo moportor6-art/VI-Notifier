@@ -1,5 +1,7 @@
 # VI Notifier
 
+**Descargar:** [`releases/`](releases) (la versión más nueva). Después se actualiza sola.
+
 App de Android (8.0+) para seguir el avance de los ports y emuladores de GTA VI en PC y recibir notificaciones cuando algo cambia. Lee los datos públicos de [PortWatch VI](https://github.com/4lwayz/portwatch-vi) (`data/tracker.json`), que se actualizan cada 3 horas.
 
 No descarga ni enlaza archivos del juego, ejecutables ni claves.
@@ -39,7 +41,7 @@ La app revisa `update.json` (en la raíz del repo) al abrirse y cada 6 h en segu
 - Si hay APK nuevo (`versionCode` mayor), lo baja de Releases y lo instala. La primera vez Android pide permiso para "instalar apps"; en Android 12+ las siguientes se instalan sin preguntar.
 - Al abrir la versión nueva muestra "Qué cambió" con la lista de `changes`.
 
-Para publicar una versión: sube `versionCode`/`versionName` (y `UI_VERSION` si cambió la interfaz) en `app/build.gradle`, añade la entrada en `update.json` y publica `<versión>.apk` en Releases con la etiqueta `v<versión>`. El APK debe ir firmado con la misma llave; si no, Android no deja instalarlo encima.
+Para publicar una versión: sube `versionCode`/`versionName` (y `UI_VERSION` si cambió la interfaz) en `app/build.gradle`, añade la entrada en `update.json` y sube el APK firmado a `releases/<versión>.apk` (o a Releases, cambiando el enlace `apk`). El APK debe ir firmado con la misma llave; si no, Android no deja instalarlo encima.
 
 ## Traductor
 
