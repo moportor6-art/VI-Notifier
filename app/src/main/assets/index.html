@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PortWatch VI</title>
+<style>
+  :root {
+    --bg: #0d0a14; --card: #17121f; --card2: #1f1829; --line: #2c2338;
+    --text: #f3eef8; --mute: #a59cb3; --pink: #ff4f8b; --orange: #ffb347; --teal: #3fd6c4;
+    --good: #5be37d; --warn: #ffcb57; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 18px 10px; background: linear-gradient(160deg, #2d1b4e 0%, #0d0a14 70%); }
+  .brand { display: flex; align-items: center; justify-content: space-between; }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+  .brand h1 b { background: linear-gradient(90deg, var(--pink), var(--orange)); -webkit-background-clip: text; color: transparent; }
+  .refresh { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .updated { color: var(--mute); font-size: 12px; margin-top: 4px; }
+  main { padding: 0 14px 90px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .hero .label { color: var(--mute); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .hero .name { font-size: 22px; font-weight: 700; margin: 2px 0; }
+  .big { font-size: 44px; font-weight: 800; line-height: 1; background: linear-gradient(90deg, var(--pink), var(--orange)); -webkit-background-clip: text; color: transparent; }
+  .bar { height: 10px; background: var(--card2); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; position: relative; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--orange)); border-radius: 999px; transition: width .6s; }
+  .bar.small { height: 6px; margin: 6px 0 2px; }
+  .ticks { position: relative; height: 16px; font-size: 10px; color: var(--mute); }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--card2); color: var(--mute); border: 1px solid var(--line); }
+  .chip.ok { color: var(--good); border-color: #2d5a3a; }
+  .chip.hot { color: var(--pink); border-color: #5a2d40; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--mute); margin: 22px 4px 6px; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .pos { width: 26px; text-align: center; font-weight: 800; color: var(--mute); }
+  .pos.p1 { color: var(--orange); }
+  .grow { flex: 1; min-width: 0; }
+  .rname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rsub { font-size: 12px; color: var(--mute); }
+  .pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .delta { font-size: 11px; display: block; text-align: right; }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .exe { display: flex; gap: 10px; align-items: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 10px var(--good); flex: none; }
+  .dot.wait { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: rgba(13,10,20,.96); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom); backdrop-filter: blur(8px); }
+  nav button { flex: 1; background: none; border: 0; color: var(--mute); padding: 10px 0 12px; font-size: 11px; }
+  nav button .ic { display: block; font-size: 20px; margin-bottom: 2px; }
+  nav button.on { color: var(--pink); }
+  .news { padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .news:last-child { border-bottom: 0; }
+  .news .meta { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .5px; }
+  .news .t { font-weight: 700; margin: 3px 0; }
+  .news .d { color: var(--mute); font-size: 13px; }
+  .news .body p { font-size: 14px; margin: 8px 0; }
+  .log { padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .log .k { font-size: 10px; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--card2); color: var(--teal); margin-right: 6px; }
+  .log .k.claim { color: var(--warn); }
+  .log .date { color: var(--mute); font-size: 11px; }
+  .set { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px; border-bottom: 1px solid var(--line); gap: 12px; }
+  .set:last-child { border-bottom: 0; }
+  .set small { display: block; color: var(--mute); font-size: 12px; }
+  .sw { position: relative; width: 46px; height: 26px; flex: none; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw span { position: absolute; inset: 0; background: var(--card2); border: 1px solid var(--line); border-radius: 999px; transition: .2s; }
+  .sw span:before { content: ""; position: absolute; width: 20px; height: 20px; left: 2px; top: 2px; background: var(--mute); border-radius: 50%; transition: .2s; }
+  .sw input:checked + span { background: var(--pink); border-color: var(--pink); }
+  .sw input:checked + span:before { transform: translateX(20px); background: #fff; }
+  select { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 14px; }
+  .btn { display: block; width: 100%; padding: 12px; border-radius: 12px; border: 0; font-weight: 700; font-size: 15px; margin-top: 10px;
+    background: linear-gradient(90deg, var(--pink), var(--orange)); color: #1a0f1f; }
+  .btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+  .warnbox { background: #3a2a10; border: 1px solid #6b4d16; color: #ffd98a; border-radius: 12px; padding: 12px; font-size: 13px; }
+  .detail h3 { margin: 4px 0 2px; font-size: 22px; }
+  .detail ul { padding-left: 18px; margin: 6px 0; }
+  .detail li { margin: 4px 0; font-size: 14px; }
+  .ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0; }
+  .ladder div { text-align: center; font-size: 10px; color: var(--mute); padding: 8px 2px; border-radius: 8px; background: var(--card2); }
+  .ladder div.done { background: #3a1830; color: var(--pink); font-weight: 700; }
+  .ladder div.half { background: #2f2433; color: var(--orange); }
+  .tracks .t { display: flex; justify-content: space-between; font-size: 13px; margin-top: 8px; }
+  .back { background: none; border: 0; color: var(--pink); font-size: 15px; padding: 8px 0; }
+  .spark { width: 100%; height: 50px; margin-top: 6px; }
+  .empty { color: var(--mute); text-align: center; padding: 30px 10px; }
+  .hidden { display: none; }
+  .foot { color: var(--mute); font-size: 11px; text-align: center; margin: 18px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PortWatch <b>VI</b></h1>
+    <button class="refresh" id="refresh">↻ Actualizar</button>
+  </div>
+  <div class="updated" id="updated">Cargando…</div>
+</header>
+<main id="main"></main>
+<nav>
+  <button data-tab="avance" class="on"><span class="ic">📊</span>Avance</button>
+  <button data-tab="noticias"><span class="ic">📰</span>Noticias</button>
+  <button data-tab="registro"><span class="ic">🕑</span>Registro</button>
+  <button data-tab="avisos"><span class="ic">🔔</span>Avisos</button>
+</nav>
+
+<script>
+const DATA_URL = 'https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/tracker.json';
+const hasBridge = typeof window.PW !== 'undefined';
+let DATA = null, TAB = 'avance', DETAIL = null, OPEN_NEWS = null, PREV = {};
+
+// ---------- puntuación (misma escala que el sitio) ----------
+const LADDER = ['loads', 'boots', 'menu', 'world', 'playable'];
+const TICK = { loads: 10, boots: 20, menu: 30, world: 40, playable: 50, complete: 100 };
+const ES = { groundwork: 'Trabajo base', loads: 'El exe arranca', boots: 'Primer fotograma', menu: 'Menú principal',
+  world: 'Dentro del mundo', playable: 'Jugable', complete: 'Completo' };
+const STAB = { often: .25, sometimes: .55, rarely: .8, stable: 1 };
+const c01 = (v) => (Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : 0);
+const lv = (v) => (v === true ? 1 : v == null || v === false ? 0 : c01(v));
+
+function score(e) {
+  const gw = e.groundwork || {};
+  const g = .2 * c01(gw.loader) + .28 * c01(gw.shaders) + .32 * c01(gw.graphics) + .2 * c01(gw.proven);
+  const gta = e.gta || {};
+  let s = 10 * g, prev = s, reached = 'groundwork';
+  for (const k of LADDER) {
+    const v = lv(gta[k]);
+    if (v >= 1) { s = TICK[k]; prev = s; reached = k; continue; }
+    if (v > 0) s = Math.max(s, prev + v * (TICK[k] - prev));
+    break;
+  }
+  const tr = { story: c01(gta.story), render: c01(gta.render), perf: c01((+gta.fps || 0) / 30),
+    stability: typeof gta.stability === 'number' ? c01(gta.stability) : (STAB[gta.stability] || 0) };
+  if (reached === 'playable') {
+    const q = .35 * tr.story + .25 * tr.render + .2 * tr.perf + .2 * tr.stability;
+    s = 50 + q * 50;
+    if (q >= 1) reached = 'complete';
+  }
+  if (Number.isFinite(e.manualScore)) s = Math.min(100, Math.max(0, e.manualScore));
+  const stable = reached === 'complete' || (reached === 'playable' && tr.stability >= .8 && tr.perf >= 1);
+  return { score: Math.round(s * 10) / 10, reached, tracks: tr, gw: g, stable };
+}
+
+// ---------- utilidades ----------
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (v) => v.toFixed(1) + '%';
+function ago(iso) {
+  if (!iso) return '';
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'hace un momento';
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} días`;
+}
+const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); } catch { return d; } };
+const APPROACH = { 'Compatibility layer': 'Capa de compatibilidad', 'Recompilation': 'Recompilación', 'Emulator': 'Emulador',
+  'Static recompilation': 'Recompilación estática' };
+
+function ranked() {
+  return (DATA.efforts || []).filter((e) => e.tier === 'tracked')
+    .map((e) => ({ e, s: score(e) }))
+    .sort((a, b) => b.s.score - a.s.score || (b.e.stats?.stars || 0) - (a.e.stats?.stars || 0));
+}
+
+// ---------- vistas ----------
+function viewAvance() {
+  const list = ranked();
+  if (!list.length) return '<div class="empty">Sin datos todavía.</div>';
+  const top = list[0];
+  const exe = DATA.exe || {};
+  const released = exe.status === 'released';
+  const hist = (DATA.history || []).slice(-14);
+  let spark = '';
+  if (hist.length > 1) {
+    const vals = hist.map((h) => h.leader), mn = Math.min(...vals) - 2, mx = Math.max(...vals) + 2;
+    const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * 300},${48 - ((v - mn) / (mx - mn || 1)) * 44}`).join(' ');
+    spark = `<svg class="spark" viewBox="0 0 300 50" preserveAspectRatio="none">
+      <polyline points="${pts}" fill="none" stroke="url(#g)" stroke-width="2.5" stroke-linejoin="round"/>
+      <defs><linearGradient id="g"><stop offset="0" stop-color="#ff4f8b"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs></svg>
+      <div class="rsub">Líder por día · ${fmtDate(hist[0].date)} → ${fmtDate(hist[hist.length - 1].date)}</div>`;
+  }
+  const ticks = [10, 20, 30, 40, 50].map((t) => `<span style="left:${t}%">${t}</span>`).join('') + '<span style="left:96%">100</span>';
+  const gta = top.e.gta || {};
+  let html = `
+  <div class="card hero" data-id="${esc(top.e.id)}">
+    <div class="label">¿Ya corre GTA VI en PC? · Más avanzado</div>
+    <div class="name">${esc(top.e.name)}</div>
+    <div class="big">${pct(top.s.score)}</div>
+    <div class="bar"><i style="width:${top.s.score}%"></i></div>
+    <div class="ticks">${ticks}</div>
+    <div class="chips">
+      <span class="chip hot">${ES[top.s.reached]}</span>
+      ${gta.fps ? `<span class="chip">${esc(gta.fps)} FPS</span>` : ''}
+      ${(top.e.gpu || []).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}
+      ${top.e.verification === 'portwatch' ? '<span class="chip ok">✓ Verificado por PortWatch</span>' : ''}
+    </div>
+    ${spark}
+  </div>
+  ${list.some((x) => x.s.stable) ? `<div class="card" style="border-color:#2d5a3a;background:#12251a">🚨 <b>Hay versión estable:</b> ${list.filter((x) => x.s.stable).map((x) => esc(x.e.name)).join(', ')}</div>`
+    : `<div class="card rsub">Todavía no hay versión estable (jugable, casi sin crasheos y a 30 FPS). Te aviso en cuanto aparezca.</div>`}
+  <div class="card exe">
+    <span class="dot ${released ? '' : 'wait'}"></span>
+    <div class="grow"><b>Ejecutable: ${released ? 'publicado' : 'en espera'}</b>
+      <div class="rsub">${released && exe.releasedAt ? 'Salió ' + ago(exe.releasedAt) : exe.expectedAt ? 'Esperado ' + fmtDate(exe.expectedAt) : ''}</div></div>
+  </div>
+  <h2>Clasificación (${list.length})</h2><div class="card" style="padding:4px 10px">`;
+  list.forEach(({ e, s }, i) => {
+    const prev = PREV[e.id];
+    const d = prev != null ? s.score - prev : 0;
+    const fps = e.gta?.fps ? ` · ${e.gta.fps} FPS` : '';
+    html += `<div class="row" data-id="${esc(e.id)}">
+      <div class="pos ${i === 0 ? 'p1' : ''}">${i + 1}</div>
+      <div class="grow"><div class="rname">${esc(e.name)}</div>
+        <div class="rsub">${ES[s.reached]}${fps}</div>
+        <div class="bar small"><i style="width:${s.score}%"></i></div></div>
+      <div><span class="pct">${pct(s.score)}</span>${Math.abs(d) >= .1 ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</span>` : ''}</div>
+    </div>`;
+  });
+  html += '</div>';
+  const watch = (DATA.efforts || []).filter((e) => e.tier === 'watchlist');
+  if (watch.length) {
+    html += `<h2>En observación (${watch.length})</h2><div class="card" style="padding:4px 10px">` +
+      watch.map((e) => `<div class="row" data-id="${esc(e.id)}"><div class="grow"><div class="rname">${esc(e.name)}</div>
+        <div class="rsub">${esc(APPROACH[e.approach] || e.approach || '')}</div></div><span class="pct">${pct(score(e).score)}</span></div>`).join('') + '</div>';
+  }
+  const cands = (DATA.candidates || []).slice(0, 12);
+  if (cands.length) {
+    html += `<h2>Detectados en GitHub, sin revisar (${(DATA.candidates || []).length})</h2><div class="card" style="padding:4px 10px">` +
+      cands.map((c) => `<div class="row"><div class="grow"><div class="rname">${esc(c.name || c.repo)}</div>
+        <div class="rsub">${esc(c.description || '')}</div></div><span class="rsub">${c.foundAt ? fmtDate(c.foundAt) : ''}</span></div>`).join('') + '</div>';
+  }
+  html += `<div class="foot">Datos de PortWatch VI (proyecto de fans, no oficial). Las puntuaciones son estimaciones editoriales.</div>`;
+  return html;
+}
+
+function viewDetail(id) {
+  const e = (DATA.efforts || []).find((x) => x.id === id);
+  if (!e) return '<div class="empty">No encontrado.</div>';
+  const s = score(e), gta = e.gta || {};
+  const steps = ['loads', 'boots', 'menu', 'world', 'playable', 'complete'];
+  const lad = steps.map((k) => {
+    const v = k === 'complete' ? (s.reached === 'complete' ? 1 : 0) : lv(gta[k]);
+    return `<div class="${v >= 1 ? 'done' : v > 0 ? 'half' : ''}">${ES[k]}</div>`;
+  }).join('');
+  const tr = [['Historia', s.tracks.story], ['Gráficos', s.tracks.render], ['Rendimiento', s.tracks.perf], ['Estabilidad', s.tracks.stability]];
+  const st = e.stats || {};
+  return `<button class="back" onclick="goBack()">‹ Volver</button>
+  <div class="card detail">
+    <div class="rsub">${esc(APPROACH[e.approach] || e.approach || '')}${e.target ? ' · ' + esc(e.target) : ''}</div>
+    <h3>${esc(e.name)}</h3>
+    <div class="big" style="font-size:36px">${pct(s.score)}</div>
+    <div class="bar"><i style="width:${s.score}%"></i></div>
+    <div class="chips">
+      <span class="chip hot">${ES[s.reached]}</span>
+      ${gta.fps ? `<span class="chip">${esc(gta.fps)} FPS</span>` : ''}
+      ${(e.gpu || []).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}
+      ${e.verification === 'portwatch' ? '<span class="chip ok">✓ Verificado</span>' : ''}
+      ${st.missing ? '<span class="chip hot">Retirado</span>' : ''}
+    </div>
+    <div class="ladder">${lad}</div>
+    ${s.reached === 'playable' || s.reached === 'complete' ? `<div class="tracks">${tr.map(([n, v]) =>
+      `<div class="t"><span>${n}</span><span>${Math.round(v * 100)}%</span></div><div class="bar small"><i style="width:${v * 100}%"></i></div>`).join('')}</div>` : ''}
+    ${e.summary ? `<p>${esc(e.summary)}</p>` : ''}
+    ${e.highlights?.length ? `<h2 style="margin-left:0">✅ Lo que funciona</h2><ul>${e.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+    ${e.blockers?.length ? `<h2 style="margin-left:0">⛔ Lo que falta</h2><ul>${e.blockers.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+    ${(e.claims || []).length ? `<div class="warnbox">⚠️ Tiene afirmaciones sin verificar en su README.</div>` : ''}
+    <div class="rsub" style="margin-top:10px">⭐ ${st.stars ?? '–'} · ${st.commits7d ?? '–'} commits en 7 días · evaluado ${esc(e.assessedAt || '–')}</div>
+  </div>`;
+}
+
+function viewNoticias() {
+  const news = DATA.news || [];
+  if (!news.length) return '<div class="empty">Sin noticias.</div>';
+  return '<h2>Noticias de PortWatch</h2><div class="card" style="padding:4px 12px">' + news.map((n) => `
+    <div class="news" data-news="${esc(n.id)}">
+      <div class="meta">${esc(n.category || '')} · ${fmtDate(n.publishedAt || n.date)}</div>
+      <div class="t">${esc(n.title)}</div>
+      <div class="d">${esc(n.dek || '')}</div>
+      ${OPEN_NEWS === n.id ? `<div class="body">${(n.body || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+    </div>`).join('') + '</div><div class="foot">Los textos vienen en inglés, tal como los publica PortWatch.</div>';
+}
+
+function viewRegistro() {
+  const ch = DATA.changes || [];
+  const kind = { new: 'nuevo', claim: 'afirmación', up: 'sube', down: 'baja', gone: 'retirado' };
+  return '<h2>Últimos cambios</h2><div class="card" style="padding:4px 12px">' + ch.slice(0, 60).map((c) => `
+    <div class="log"><span class="k ${c.kind === 'claim' ? 'claim' : ''}">${esc(kind[c.kind] || c.kind)}</span><span class="date">${fmtDate(c.date)}</span>
+    <div>${esc(c.text)}</div></div>`).join('') + '</div>';
+}
+
+function viewAvisos() {
+  const s = hasBridge ? JSON.parse(PW.getSettings()) : { n_stable: true, n_candidates: true, n_leader: true, n_milestone: true, n_score: true, n_news: true, n_exe: true, n_dmca: true, n_log: false, interval: 30, threshold: 1, notifAllowed: false };
+  const sw = (k, t, d) => `<label class="set"><div>${t}<small>${d}</small></div>
+    <span class="sw"><input type="checkbox" data-key="${k}" ${s[k] ? 'checked' : ''}><span></span></span></label>`;
+  return `
+  ${s.notifAllowed ? '' : `<div class="card warnbox">Las notificaciones están desactivadas para esta app.
+    <button class="btn" onclick="PW.enableNotifications()">Activar notificaciones</button></div>`}
+  <h2>¿De qué quieres enterarte?</h2>
+  <div class="card" style="padding:4px 14px">
+    ${sw('n_stable', '🚨 Versión estable', 'Jugable, casi sin crasheos y a 30 FPS o más')}
+    ${sw('n_candidates', '🔎 Proyectos nuevos en GitHub', 'Repos nuevos de ports/emuladores que detecta PortWatch')}
+    ${sw('n_leader', '🏆 Nuevo líder', 'Cuando otro proyecto pasa al #1')}
+    ${sw('n_milestone', '🎮 Hitos', 'Arranca el exe, menú, dentro del mundo, jugable…')}
+    ${sw('n_score', '📈 Cambios de porcentaje', 'Cuando un proyecto sube o baja')}
+    ${sw('n_news', '📰 Noticias', 'Artículos nuevos de PortWatch')}
+    ${sw('n_exe', '⏱️ Ejecutable', 'Cambios en el estado del exe')}
+    ${sw('n_dmca', '⚠️ Retiros DMCA', 'Avisos de Take-Two/Rockstar')}
+    ${sw('n_log', '🕑 Registro detallado', 'Cada entrada nueva del registro (puede ser mucho)')}
+  </div>
+  <h2>Revisión en segundo plano</h2>
+  <div class="card" style="padding:4px 14px">
+    <div class="set"><div>Revisar cada<small>Funciona con la app cerrada. Android pide mínimo 15 min.</small></div>
+      <select id="interval">${[15, 30, 60, 180].map((m) => `<option value="${m}" ${s.interval == m ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + ' h'}</option>`).join('')}</select></div>
+    <div class="set"><div>Avisar si el % cambia al menos<small>Para no recibir avisos por cambios mínimos</small></div>
+      <select id="threshold">${[0.5, 1, 2, 5].map((v) => `<option value="${v}" ${Math.abs(s.threshold - v) < .01 ? 'selected' : ''}>${v} pts</option>`).join('')}</select></div>
+  </div>
+  <button class="btn ghost" onclick="PW.testNotification()">Enviar notificación de prueba</button>
+  <div class="foot">Última revisión: ${s.lastCheck ? ago(new Date(s.lastCheck).toISOString()) : 'nunca'} · PortWatch VI Notifier v${hasBridge ? PW.version() : '0.1'}<br>
+  Si no te llegan avisos, quita la optimización de batería para esta app.</div>`;
+}
+
+function render() {
+  const m = $('#main');
+  if (!DATA) { m.innerHTML = '<div class="empty">Cargando datos…</div>'; return; }
+  $('#updated').textContent = 'Datos actualizados ' + ago(DATA.updated);
+  if (DETAIL) m.innerHTML = viewDetail(DETAIL);
+  else m.innerHTML = { avance: viewAvance, noticias: viewNoticias, registro: viewRegistro, avisos: viewAvisos }[TAB]();
+}
+
+// ---------- eventos ----------
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
+  TAB = b.dataset.tab; DETAIL = null; render(); scrollTo(0, 0);
+}));
+$('#main').addEventListener('click', (ev) => {
+  const row = ev.target.closest('[data-id]');
+  if (row) { DETAIL = row.dataset.id; render(); scrollTo(0, 0); return; }
+  const n = ev.target.closest('[data-news]');
+  if (n) { OPEN_NEWS = OPEN_NEWS === n.dataset.news ? null : n.dataset.news; render(); }
+});
+$('#main').addEventListener('change', (ev) => {
+  if (!hasBridge) return;
+  const t = ev.target;
+  if (t.dataset.key) PW.setToggle(t.dataset.key, t.checked);
+  if (t.id === 'interval') PW.setInterval(+t.value);
+  if (t.id === 'threshold') PW.setThreshold(+t.value);
+});
+window.goBack = () => { if (DETAIL) { DETAIL = null; render(); return true; } return false; };
+window.onSettingsChanged = () => { if (TAB === 'avisos') render(); };
+window.onResumeApp = () => { if (TAB === 'avisos' && !DETAIL) render(); };
+$('#refresh').addEventListener('click', () => load(true));
+
+function rememberPrev() {
+  // Porcentajes de los datos anteriores, para mostrar ▲▼ en la clasificación
+  if (!DATA) return;
+  const map = {};
+  ranked().forEach(({ e, s }) => (map[e.id] = s.score));
+  PREV = map;
+}
+
+async function load(manual) {
+  if (manual) $('#updated').textContent = 'Actualizando…';
+  try {
+    const r = await fetch(DATA_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const text = await r.text();
+    const fresh = JSON.parse(text);
+    if (DATA && fresh.updated !== DATA.updated) rememberPrev();
+    DATA = fresh;
+    if (hasBridge) PW.ingest(text);
+  } catch (e) {
+    if (!DATA) $('#updated').textContent = 'Sin conexión';
+    else $('#updated').textContent = 'Sin conexión · mostrando datos guardados';
+    render();
+    return;
+  }
+  render();
+}
+
+// Inicio: primero lo guardado (instantáneo), luego lo nuevo
+if (hasBridge) { const c = PW.getCache(); if (c) { try { DATA = JSON.parse(c); } catch {} } }
+render();
+load();
+</script>
+</body>
+</html>
