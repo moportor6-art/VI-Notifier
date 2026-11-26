@@ -24,8 +24,24 @@ public class CheckWorker extends Worker {
         try {
             String json = Tracker.download();
             Tracker.saveCache(getApplicationContext(), json);
-            List<Tracker.Alert> alerts = Tracker.diff(getApplicationContext(), json);
-            Notifier.post(getApplicationContext(), alerts);
+            Context c = getApplicationContext();
+            List<Tracker.Alert> alerts = Tracker.diff(c, json);
+            // Los avisos van en el idioma elegido (las noticias vienen en inglés)
+            String lang = Translator.lang(c);
+            if (!"orig".equals(lang)) {
+                for (int i = 0; i < alerts.size(); i++) {
+                    Tracker.Alert a = alerts.get(i);
+                    // En español solo hace falta traducir lo que viene de PortWatch (noticias, repos nuevos)
+                    if ("es".equals(lang) && !"noticias".equals(a.channel) && !"github".equals(a.channel)) continue;
+                    alerts.set(i, new Tracker.Alert(a.channel, Translator.translate(c, a.title, lang),
+                            Translator.translate(c, a.text, lang)));
+                }
+                Translator.flush(c);
+            }
+            Notifier.post(c, alerts);
+            // El actualizador: como mucho cada 6 h desde segundo plano
+            if (System.currentTimeMillis() - Updater.prefs(c).getLong("checkedAt", 0) > 6 * 3600_000L)
+                Updater.check(c, true);
             return Result.success();
         } catch (Exception e) {
             return Result.retry();

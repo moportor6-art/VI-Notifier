@@ -21,7 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
+    static volatile boolean visible;
     private WebView web;
+    private final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(4);
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -30,8 +32,18 @@ public class MainActivity extends Activity {
         Notifier.createChannels(this);
         CheckWorker.schedule(this, false);
 
+        final WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/assets/", path -> {
+                    // Interfaz actualizada por el actualizador (sin reinstalar el APK)
+                    java.io.File ui = "index.html".equals(path) ? Updater.uiOverride(this) : null;
+                    if (ui != null) {
+                        try {
+                            return new WebResourceResponse("text/html", "UTF-8", new java.io.FileInputStream(ui));
+                        } catch (Exception ignored) {}
+                    }
+                    return assets.handle(path);
+                })
                 .build();
         web = new WebView(this);
         web.setBackgroundColor(0xFF0D0A14);
@@ -70,8 +82,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
         BubbleManager.get(this).dismiss(); // ya estás viendo la app
         if (web != null) web.evaluateJavascript("window.onResumeApp && onResumeApp()", null);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        visible = false;
+        Translator.flush(this);
+    }
+
+    private void js(String code) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
     }
 
     @Override
@@ -171,6 +195,62 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "0.2"; }
+        public String version() { return BuildConfig.VERSION_NAME; }
+
+        // ---------- traductor ----------
+
+        @JavascriptInterface
+        public String getLang() { return Translator.lang(MainActivity.this); }
+
+        @JavascriptInterface
+        public void setLang(String lang) {
+            Tracker.prefs(MainActivity.this).edit().putString(Translator.P_LANG, lang).apply();
+        }
+
+        /** Lo que ya está traducido en el teléfono, para pintarlo al instante. */
+        @JavascriptInterface
+        public String cached(String text, String lang) {
+            String r = Translator.cached(MainActivity.this, text, lang);
+            return r == null ? "" : r;
+        }
+
+        /** Traduce en segundo plano y responde a window.onTranslated(id, texto). */
+        @JavascriptInterface
+        public void translate(final String id, final String text, final String lang) {
+            pool.execute(() -> {
+                String r = Translator.translate(MainActivity.this, text, lang);
+                js("window.onTranslated && onTranslated(" + org.json.JSONObject.quote(id) + ","
+                        + org.json.JSONObject.quote(r == null ? "" : r) + ")");
+            });
+        }
+
+        // ---------- actualizador ----------
+
+        @JavascriptInterface
+        public String updateStatus() { return Updater.status(MainActivity.this, null).toString(); }
+
+        @JavascriptInterface
+        public void checkUpdate(final boolean autoInstall) {
+            pool.execute(() -> {
+                org.json.JSONObject st = Updater.check(MainActivity.this, autoInstall);
+                js("window.onUpdate && onUpdate(" + st + ")");
+            });
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()))));
+                return;
+            }
+            pool.execute(() -> Updater.install(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public String whatsNew() { return Updater.whatsNew(MainActivity.this).toString(); }
+
+        @JavascriptInterface
+        public void reloadUi() { runOnUiThread(() -> web.reload()); }
     }
 }

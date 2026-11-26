@@ -88,6 +88,27 @@
   .spark { width: 100%; height: 50px; margin-top: 6px; }
   .empty { color: var(--mute); text-align: center; padding: 30px 10px; }
   .hidden { display: none; }
+  .fab { position: fixed; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, #2d1b4e, #ff4f8b); border: 2px solid #fff; color: #fff; font-size: 26px; z-index: 20;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 0; }
+  .fab .code { position: absolute; top: -4px; right: -4px; background: #fa3e3e; color: #fff; border: 2px solid #fff; border-radius: 10px;
+    font-size: 10px; font-weight: 800; padding: 1px 5px; text-transform: uppercase; }
+  .fab.busy { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0; z-index: 31;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 80vh; overflow: auto; border-top: 1px solid var(--line); }
+  .sheet .grab { width: 40px; height: 4px; background: var(--line); border-radius: 4px; margin: 0 auto 12px; }
+  .sheet h3 { margin: 4px 0 10px; }
+  .langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .langs button { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 15px; text-align: left; }
+  .langs button.on { border-color: var(--pink); color: var(--pink); font-weight: 700; }
+  .trnote { font-size: 11px; color: var(--teal); margin: 0 4px; }
+  .banner { background: #12251a; border: 1px solid #2d5a3a; color: #bff5cd; border-radius: 12px; padding: 12px; font-size: 14px; margin: 12px 0; }
+  .banner.err { background: #3a1616; border-color: #6b2a2a; color: #ffc9c9; }
+  .banner .btn { margin-top: 8px; padding: 9px; font-size: 14px; }
+  .modal ul { padding-left: 18px; } .modal li { margin: 5px 0; }
+  .ver { color: var(--mute); font-size: 12px; margin-top: 10px; }
   .foot { color: var(--mute); font-size: 11px; text-align: center; margin: 18px 10px; }
 </style>
 </head>
@@ -99,18 +120,49 @@
   </div>
   <div class="updated" id="updated">Cargando…</div>
 </header>
+<div id="banner"></div>
 <main id="main"></main>
+<button class="fab" id="fab" aria-label="Traductor">🌐<span class="code" id="fabcode"></span></button>
+<div id="sheet"></div>
 <nav>
   <button data-tab="avance" class="on"><span class="ic">📊</span>Avance</button>
   <button data-tab="noticias"><span class="ic">📰</span>Noticias</button>
   <button data-tab="registro"><span class="ic">🕑</span>Registro</button>
-  <button data-tab="avisos"><span class="ic">🔔</span>Avisos</button>
+  <button data-tab="avisos"><span class="ic">⚙️</span>Ajustes</button>
 </nav>
 
 <script>
 const DATA_URL = 'https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/tracker.json';
 const hasBridge = typeof window.PW !== 'undefined';
 let DATA = null, TAB = 'avance', DETAIL = null, OPEN_NEWS = null, PREV = {};
+
+// ---------- traductor ----------
+const LANGS = [['orig', 'Original (inglés)'], ['es', 'Español'], ['pt', 'Português'], ['fr', 'Français'], ['it', 'Italiano'],
+  ['de', 'Deutsch'], ['ja', '日本語'], ['ko', '한국어'], ['zh-CN', '中文'], ['ru', 'Русский'], ['ar', 'العربية'], ['en', 'English']];
+let LANG = hasBridge ? PW.getLang() : 'es';
+const TR = new Map(), PENDING = new Set(), IDS = new Map();
+let trSeq = 0, renderTimer = null;
+// Devuelve el texto traducido si ya está; si no, lo pide y vuelve a pintar cuando llega.
+function T(text) {
+  if (!text || LANG === 'orig' || !hasBridge) return text;
+  const k = LANG + '|' + text;
+  if (TR.has(k)) return TR.get(k);
+  const c = PW.cached(text, LANG);
+  if (c) { TR.set(k, c); return c; }
+  if (!PENDING.has(k)) { PENDING.add(k); const id = 't' + (++trSeq); IDS.set(id, k); PW.translate(id, text, LANG); }
+  return text;
+}
+window.onTranslated = (id, res) => {
+  const k = IDS.get(id); IDS.delete(id);
+  if (!k) return;
+  PENDING.delete(k); TR.set(k, res);
+  clearTimeout(renderTimer); renderTimer = setTimeout(render, 120);
+};
+function trNote() {
+  if (LANG === 'orig') return '';
+  const name = (LANGS.find((l) => l[0] === LANG) || [, LANG])[1];
+  return `<div class="trnote">🌐 Traducido al ${esc(name)}${PENDING.size ? ' · traduciendo…' : ''}</div>`;
+}
 
 // ---------- puntuación (misma escala que el sitio) ----------
 const LADDER = ['loads', 'boots', 'menu', 'world', 'playable'];
@@ -206,7 +258,8 @@ function viewAvance() {
   <div class="card exe">
     <span class="dot ${released ? '' : 'wait'}"></span>
     <div class="grow"><b>Ejecutable: ${released ? 'publicado' : 'en espera'}</b>
-      <div class="rsub">${released && exe.releasedAt ? 'Salió ' + ago(exe.releasedAt) : exe.expectedAt ? 'Esperado ' + fmtDate(exe.expectedAt) : ''}</div></div>
+      <div class="rsub">${released && exe.releasedAt ? 'Salió ' + ago(exe.releasedAt) : exe.expectedAt ? 'Esperado ' + fmtDate(exe.expectedAt) : ''}</div>
+      ${exe.note && LANG !== 'orig' ? `<div class="rsub" style="margin-top:6px">${esc(T(exe.note))}</div>` : ''}</div>
   </div>
   <h2>Clasificación (${list.length})</h2><div class="card" style="padding:4px 10px">`;
   list.forEach(({ e, s }, i) => {
@@ -232,7 +285,7 @@ function viewAvance() {
   if (cands.length) {
     html += `<h2>Detectados en GitHub, sin revisar (${(DATA.candidates || []).length})</h2><div class="card" style="padding:4px 10px">` +
       cands.map((c) => `<div class="row"><div class="grow"><div class="rname">${esc(c.name || c.repo)}</div>
-        <div class="rsub">${esc(c.description || '')}</div></div><span class="rsub">${c.foundAt ? fmtDate(c.foundAt) : ''}</span></div>`).join('') + '</div>';
+        <div class="rsub">${esc(T(c.description || ''))}</div></div><span class="rsub">${c.foundAt ? fmtDate(c.foundAt) : ''}</span></div>`).join('') + '</div>';
   }
   html += `<div class="foot">Datos de PortWatch VI (proyecto de fans, no oficial). Las puntuaciones son estimaciones editoriales.</div>`;
   return html;
@@ -252,7 +305,7 @@ function viewDetail(id) {
   return `<button class="back" onclick="goBack()">‹ Volver</button>
   <div class="card detail">
     <div class="rsub">${esc(APPROACH[e.approach] || e.approach || '')}${e.target ? ' · ' + esc(e.target) : ''}</div>
-    <h3>${esc(e.name)}</h3>
+    <h3>${esc(e.name)}</h3>${trNote()}
     <div class="big" style="font-size:36px">${pct(s.score)}</div>
     <div class="bar"><i style="width:${s.score}%"></i></div>
     <div class="chips">
@@ -265,9 +318,9 @@ function viewDetail(id) {
     <div class="ladder">${lad}</div>
     ${s.reached === 'playable' || s.reached === 'complete' ? `<div class="tracks">${tr.map(([n, v]) =>
       `<div class="t"><span>${n}</span><span>${Math.round(v * 100)}%</span></div><div class="bar small"><i style="width:${v * 100}%"></i></div>`).join('')}</div>` : ''}
-    ${e.summary ? `<p>${esc(e.summary)}</p>` : ''}
-    ${e.highlights?.length ? `<h2 style="margin-left:0">✅ Lo que funciona</h2><ul>${e.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
-    ${e.blockers?.length ? `<h2 style="margin-left:0">⛔ Lo que falta</h2><ul>${e.blockers.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+    ${e.summary ? `<p>${esc(T(e.summary))}</p>` : ''}
+    ${e.highlights?.length ? `<h2 style="margin-left:0">✅ Lo que funciona</h2><ul>${e.highlights.map((h) => `<li>${esc(T(h))}</li>`).join('')}</ul>` : ''}
+    ${e.blockers?.length ? `<h2 style="margin-left:0">⛔ Lo que falta</h2><ul>${e.blockers.map((h) => `<li>${esc(T(h))}</li>`).join('')}</ul>` : ''}
     ${(e.claims || []).length ? `<div class="warnbox">⚠️ Tiene afirmaciones sin verificar en su README.</div>` : ''}
     <div class="rsub" style="margin-top:10px">⭐ ${st.stars ?? '–'} · ${st.commits7d ?? '–'} commits en 7 días · evaluado ${esc(e.assessedAt || '–')}</div>
   </div>`;
@@ -276,21 +329,21 @@ function viewDetail(id) {
 function viewNoticias() {
   const news = DATA.news || [];
   if (!news.length) return '<div class="empty">Sin noticias.</div>';
-  return '<h2>Noticias de PortWatch</h2><div class="card" style="padding:4px 12px">' + news.map((n) => `
+  return '<h2>Noticias de PortWatch</h2>' + trNote() + '<div class="card" style="padding:4px 12px">' + news.map((n) => `
     <div class="news" data-news="${esc(n.id)}">
       <div class="meta">${esc(n.category || '')} · ${fmtDate(n.publishedAt || n.date)}</div>
-      <div class="t">${esc(n.title)}</div>
-      <div class="d">${esc(n.dek || '')}</div>
-      ${OPEN_NEWS === n.id ? `<div class="body">${(n.body || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
-    </div>`).join('') + '</div><div class="foot">Los textos vienen en inglés, tal como los publica PortWatch.</div>';
+      <div class="t">${esc(T(n.title))}</div>
+      <div class="d">${esc(T(n.dek || ''))}</div>
+      ${OPEN_NEWS === n.id ? `<div class="body">${(n.body || []).map((p) => `<p>${esc(T(p))}</p>`).join('')}</div>` : ''}
+    </div>`).join('') + '</div><div class="foot">' + (LANG === 'orig' ? 'Textos originales en inglés, tal como los publica PortWatch.' : 'Traducción automática; toca 🌐 para cambiar el idioma o ver el original.') + '</div>';
 }
 
 function viewRegistro() {
   const ch = DATA.changes || [];
   const kind = { new: 'nuevo', claim: 'afirmación', up: 'sube', down: 'baja', gone: 'retirado' };
-  return '<h2>Últimos cambios</h2><div class="card" style="padding:4px 12px">' + ch.slice(0, 60).map((c) => `
+  return '<h2>Últimos cambios</h2>' + trNote() + '<div class="card" style="padding:4px 12px">' + ch.slice(0, 60).map((c) => `
     <div class="log"><span class="k ${c.kind === 'claim' ? 'claim' : ''}">${esc(kind[c.kind] || c.kind)}</span><span class="date">${fmtDate(c.date)}</span>
-    <div>${esc(c.text)}</div></div>`).join('') + '</div>';
+    <div>${esc(T(c.text))}</div></div>`).join('') + '</div>';
 }
 
 function viewAvisos() {
@@ -326,11 +379,64 @@ function viewAvisos() {
     <div class="set"><div>Avisar si el % cambia al menos<small>Para no recibir avisos por cambios mínimos</small></div>
       <select id="threshold">${[0.5, 1, 2, 5].map((v) => `<option value="${v}" ${Math.abs(s.threshold - v) < .01 ? 'selected' : ''}>${v} pts</option>`).join('')}</select></div>
   </div>
+  <h2>Actualizaciones</h2>
+  ${viewUpdater()}
   <button class="btn" onclick="PW.testBubble()">💬 Probar burbuja</button>
   <button class="btn ghost" onclick="PW.testNotification()">Enviar notificación de prueba</button>
-  <div class="foot">Última revisión: ${s.lastCheck ? ago(new Date(s.lastCheck).toISOString()) : 'nunca'} · PortWatch VI Notifier v${hasBridge ? PW.version() : '0.1'}<br>
+  <div class="foot">Última revisión: ${s.lastCheck ? ago(new Date(s.lastCheck).toISOString()) : 'nunca'} · VI Notifier v${hasBridge ? PW.version() : '0.3'}<br>
   Si no te llegan avisos, quita la optimización de batería para esta app.</div>`;
 }
+
+function viewUpdater() {
+  const u = UPD || {};
+  const newer = u.latestCode > u.versionCode;
+  const log = (u.changes || []).slice(0, 4).map((v) => `<div style="margin-top:10px"><b>${esc(v.versionName || '')}</b>
+    <span class="rsub">${esc(v.date || '')}</span><ul style="margin:4px 0;padding-left:18px">${(v.items || []).map((i) => `<li class="rsub">${esc(i)}</li>`).join('')}</ul></div>`).join('');
+  return `<div class="card">
+    <div class="set" style="border:0;padding-top:0"><div>Versión instalada<small>Interfaz v${u.uiVersion ?? '–'}</small></div><b>${esc(u.versionName || '–')}</b></div>
+    <div class="rsub">${CHECKING ? 'Buscando actualizaciones…' : newer ? `Hay versión nueva: <b>${esc(u.latestName)}</b>${u.apkReady ? ' (descargada)' : ''}` :
+      u.checkedAt ? 'Estás al día · revisado ' + ago(new Date(u.checkedAt).toISOString()) : 'Aún no se ha revisado'}</div>
+    ${newer && u.apkReady ? '<button class="btn" onclick="PW.installUpdate()">Instalar ' + esc(u.latestName) + '</button>' : ''}
+    <button class="btn ghost" onclick="checkUpdate(false)">Buscar actualización</button>
+    <div class="rsub" style="margin-top:8px">Se revisa sola al abrir la app y cada 6 h. Si solo cambia la interfaz, se baja solo eso, sin reinstalar.</div>
+    ${log ? '<h2 style="margin-left:0">Novedades</h2>' + log : ''}
+  </div>`;
+}
+
+function renderBanner() {
+  const u = UPD || {}, b = $('#banner');
+  let h = '';
+  if (u.latestCode > u.versionCode && u.apkReady) {
+    if (u.installError === 'firma') h = `<div class="banner err">La versión ${esc(u.latestName)} está firmada con otra llave y Android no deja instalarla encima.
+      Desinstala esta app e instala la nueva desde GitHub una sola vez; después se actualizará sola.</div>`;
+    else if (!u.canInstall || u.installError === 'permiso') h = `<div class="banner">⬇️ Versión ${esc(u.latestName)} lista. Permite que VI Notifier instale actualizaciones (solo la primera vez).
+      <button class="btn" onclick="PW.installUpdate()">Permitir e instalar</button></div>`;
+    else h = `<div class="banner">⬇️ Versión ${esc(u.latestName)} lista para instalar.
+      <button class="btn" onclick="PW.installUpdate()">Instalar ahora</button></div>`;
+  }
+  b.innerHTML = h ? `<div style="padding:0 14px">${h}</div>` : '';
+}
+
+let UPD = null, CHECKING = false;
+window.checkUpdate = (auto) => { if (!hasBridge) return; CHECKING = true; render(); PW.checkUpdate(auto); };
+window.onUpdate = (st) => {
+  CHECKING = false; UPD = st; renderBanner(); render();
+  if (st.uiUpdated) setTimeout(() => PW.reloadUi(), 300); // interfaz nueva: se recarga y luego dice qué cambió
+};
+
+function showSheet(html) {
+  $('#sheet').innerHTML = `<div class="sheet-bg" onclick="hideSheet()"></div><div class="sheet"><div class="grab"></div>${html}</div>`;
+}
+window.hideSheet = () => { $('#sheet').innerHTML = ''; };
+function langSheet() {
+  showSheet(`<h3>🌐 ¿A qué idioma traduzco?</h3><div class="rsub" style="margin-bottom:10px">Noticias, detalles de cada proyecto, registro y avisos.</div>
+    <div class="langs">${LANGS.map(([c, n]) => `<button data-lang="${c}" class="${c === LANG ? 'on' : ''}">${n}</button>`).join('')}</div>`);
+  document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
+    LANG = b.dataset.lang; if (hasBridge) PW.setLang(LANG); hideSheet(); updateFab(); render();
+  }));
+}
+function updateFab() { $('#fabcode').textContent = LANG === 'orig' ? 'EN' : LANG.split('-')[0]; }
+$('#fab').addEventListener('click', langSheet);
 
 function render() {
   const m = $('#main');
@@ -338,6 +444,7 @@ function render() {
   $('#updated').textContent = 'Datos actualizados ' + ago(DATA.updated);
   if (DETAIL) m.innerHTML = viewDetail(DETAIL);
   else m.innerHTML = { avance: viewAvance, noticias: viewNoticias, registro: viewRegistro, avisos: viewAvisos }[TAB]();
+  $('#fab').classList.toggle('busy', PENDING.size > 0);
 }
 
 // ---------- eventos ----------
@@ -358,7 +465,7 @@ $('#main').addEventListener('change', (ev) => {
   if (t.id === 'interval') PW.setInterval(+t.value);
   if (t.id === 'threshold') PW.setThreshold(+t.value);
 });
-window.goBack = () => { if (DETAIL) { DETAIL = null; render(); return true; } return false; };
+window.goBack = () => { if ($('#sheet').innerHTML) { hideSheet(); return true; } if (DETAIL) { DETAIL = null; render(); return true; } return false; };
 window.onSettingsChanged = () => { if (TAB === 'avisos') render(); };
 window.onResumeApp = () => { if (TAB === 'avisos' && !DETAIL) render(); };
 $('#refresh').addEventListener('click', () => load(true));
@@ -392,8 +499,17 @@ async function load(manual) {
 
 // Inicio: primero lo guardado (instantáneo), luego lo nuevo
 if (hasBridge) { const c = PW.getCache(); if (c) { try { DATA = JSON.parse(c); } catch {} } }
+updateFab();
 render();
 load();
+if (hasBridge) {
+  UPD = JSON.parse(PW.updateStatus()); renderBanner();
+  const news = JSON.parse(PW.whatsNew());
+  if (news.length) showSheet(`<div class="modal"><h3>🎉 ¡Actualizado a ${esc(PW.version())}!</h3><div class="rsub">Esto es lo que cambió:</div>
+    ${news.map((v) => `<p style="margin:12px 0 2px"><b>${esc(v.versionName || '')}</b></p><ul>${(v.items || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}
+    <button class="btn" onclick="hideSheet()">¡Genial!</button></div>`);
+  setTimeout(() => checkUpdate(true), 1500);
+}
 </script>
 </body>
 </html>

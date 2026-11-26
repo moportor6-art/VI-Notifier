@@ -1,0 +1,46 @@
+{
+  "versionCode": 3,
+  "versionName": "0.3",
+  "apk": "https://github.com/moportor6-art/VI-Notifier/releases/download/v0.3/0.3.apk",
+  "ui": {
+    "version": 3,
+    "minVersionCode": 3,
+    "url": "https://raw.githubusercontent.com/moportor6-art/VI-Notifier/main/app/src/main/assets/index.html"
+  },
+  "changes": [
+    {
+      "versionName": "0.3",
+      "versionCode": 3,
+      "ui": 3,
+      "date": "2026-11-26",
+      "items": [
+        "Actualizador: se revisa solo al abrir la app y cada 6 h, baja solo lo necesario e instala la versión nueva",
+        "Si solo cambia la interfaz, se actualiza sin reinstalar",
+        "Al abrir una versión nueva te dice qué cambió",
+        "Traductor: noticias, detalles, registro y avisos en español (o el idioma que elijas)",
+        "Burbuja 🌐 para cambiar el idioma o ver el original en inglés",
+        "La pestaña Avisos ahora se llama Ajustes e incluye las actualizaciones"
+      ]
+    },
+    {
+      "versionName": "0.2",
+      "versionCode": 2,
+      "ui": 2,
+      "date": "2026-11-26",
+      "items": [
+        "Avisos en burbuja flotante estilo Messenger: arrastrable, con contador y vista previa",
+        "Tócala para abrir la app o suéltala en la ✕ para cerrarla"
+      ]
+    },
+    {
+      "versionName": "0.1",
+      "versionCode": 1,
+      "ui": 1,
+      "date": "2026-11-26",
+      "items": [
+        "Avance de los ports de GTA VI en PC con datos de PortWatch VI",
+        "Avisos de versión estable, proyectos nuevos en GitHub, líder, hitos, noticias y DMCA"
+      ]
+    }
+  ]
+}

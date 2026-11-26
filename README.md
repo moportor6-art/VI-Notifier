@@ -31,11 +31,25 @@ Si llegan más de 4 a la vez se agrupan en una.
 
 Desde la 0.2 los avisos salen como una burbuja redonda flotante, como los *chat heads* clásicos de Facebook Messenger: con contador rojo y un globo con la vista previa durante 5 s. Se puede arrastrar y se pega al borde. Si la tocas, se abre la app; si la sueltas en la ✕ de abajo, se cierra. Necesita el permiso "Mostrar sobre otras apps" (en *Avisos → Dar permiso de burbujas*). En *Avisos* también eliges si quieres la notificación normal en la barra; sin permiso de burbuja, siempre se usa la barra. La puntuación usa la misma escala que el sitio de PortWatch.
 
+## Actualizador
+
+La app revisa `update.json` (en la raíz del repo) al abrirse y cada 6 h en segundo plano:
+
+- Si solo cambió la interfaz (`ui.version` mayor), baja solo `index.html` y se recarga, sin reinstalar.
+- Si hay APK nuevo (`versionCode` mayor), lo baja de Releases y lo instala. La primera vez Android pide permiso para "instalar apps"; en Android 12+ las siguientes se instalan sin preguntar.
+- Al abrir la versión nueva muestra "Qué cambió" con la lista de `changes`.
+
+Para publicar una versión: sube `versionCode`/`versionName` (y `UI_VERSION` si cambió la interfaz) en `app/build.gradle`, añade la entrada en `update.json` y publica `<versión>.apk` en Releases con la etiqueta `v<versión>`. El APK debe ir firmado con la misma llave; si no, Android no deja instalarlo encima.
+
+## Traductor
+
+Las noticias, los detalles de cada proyecto, el registro y los avisos se traducen al español automáticamente (Google Translate, sin clave), y lo traducido se guarda en el teléfono. La burbuja 🌐 deja elegir otro idioma o ver el original en inglés.
+
 ## Compilar
 
 Cada push a `main` compila el APK con GitHub Actions y lo publica en **Releases** como `<versión>.apk`. Para subir de versión, cambia `versionCode` y `versionName` en `app/build.gradle`.
 
-Firma: añade en *Settings → Secrets → Actions* `KEYSTORE_B64` (tu `.jks` en base64), `SIGN_STORE_PASSWORD`, `SIGN_KEY_ALIAS` y `SIGN_KEY_PASSWORD`. Sin ellos se firma con una llave de depuración, y cada versión no se instalará encima de la anterior.
+Firma: añade en *Settings → Secrets → Actions* `KEYSTORE_B64` (tu `.jks` en base64), `SIGN_STORE_PASSWORD`, `SIGN_KEY_ALIAS` y `SIGN_KEY_PASSWORD`. Sin ellos el APK se firma con una llave de depuración y **no se publica en Releases** (queda solo como artefacto de la ejecución), para que el actualizador no baje algo que no se puede instalar.
 
 En local: JDK 17+, Android SDK 35 y Gradle 8.14 → `gradle assembleRelease`.
 

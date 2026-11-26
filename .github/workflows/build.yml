@@ -42,7 +42,10 @@ jobs:
         with:
           name: apk-${{ steps.v.outputs.name }}
           path: ${{ steps.v.outputs.name }}.apk
+      # Solo se publica en Releases si el APK va firmado con tu llave (secrets);
+      # si no, el actualizador de la app no podría instalarlo encima.
       - name: Publish release
+        if: env.SIGN_STORE_FILE != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.name }}
