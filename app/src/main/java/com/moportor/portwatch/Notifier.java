@@ -35,8 +35,17 @@ public final class Notifier {
         return NotificationManagerCompat.from(c).areNotificationsEnabled();
     }
 
-    @SuppressWarnings("MissingPermission")
+    /** Burbuja flotante (si está activada y hay permiso) y/o notificación en la barra. */
     public static void post(Context c, List<Tracker.Alert> alerts) {
+        if (alerts.isEmpty()) return;
+        boolean bubble = Tracker.on(c, Tracker.P_BUBBLE) && BubbleManager.canShow(c);
+        if (bubble) BubbleManager.get(c).show(alerts);
+        // Sin burbuja, la barra siempre avisa para no perder nada.
+        if (!bubble || Tracker.on(c, Tracker.P_BAR)) postBar(c, alerts);
+    }
+
+    @SuppressWarnings("MissingPermission")
+    static void postBar(Context c, List<Tracker.Alert> alerts) {
         if (alerts.isEmpty() || !allowed(c)) return;
         createChannels(c);
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);

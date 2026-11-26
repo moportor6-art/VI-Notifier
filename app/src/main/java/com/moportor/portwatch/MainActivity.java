@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        BubbleManager.get(this).dismiss(); // ya estás viendo la app
         if (web != null) web.evaluateJavascript("window.onResumeApp && onResumeApp()", null);
     }
 
@@ -94,7 +95,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getSettings() {
             try {
-                return Tracker.settingsJson(MainActivity.this).put("notifAllowed", Notifier.allowed(MainActivity.this)).toString();
+                return Tracker.settingsJson(MainActivity.this).put("notifAllowed", Notifier.allowed(MainActivity.this))
+                        .put("bubbleAllowed", BubbleManager.canShow(MainActivity.this)).toString();
             } catch (Exception e) { return "{}"; }
         }
 
@@ -137,6 +139,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void enableBubbles() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName()))));
+        }
+
+        @JavascriptInterface
+        public void testBubble() {
+            if (!BubbleManager.canShow(MainActivity.this)) { enableBubbles(); return; }
+            List<Tracker.Alert> a = new ArrayList<>();
+            a.add(new Tracker.Alert("lider", "🏆 Prueba de burbuja",
+                    "Arrástrala, suéltala en la ✕ para cerrarla o tócala para abrir la app."));
+            runOnUiThread(() -> {
+                moveTaskToBack(true); // sal al inicio para verla flotando
+                BubbleManager.get(MainActivity.this).show(a);
+            });
+        }
+
+        @JavascriptInterface
         public void testNotification() {
             List<Tracker.Alert> a = new ArrayList<>();
             a.add(new Tracker.Alert("lider", "🏆 Prueba de PortWatch VI",
@@ -151,6 +171,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "0.1"; }
+        public String version() { return "0.2"; }
     }
 }

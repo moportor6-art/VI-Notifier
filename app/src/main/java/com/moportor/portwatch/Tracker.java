@@ -37,6 +37,8 @@ public final class Tracker {
     public static final String P_DMCA = "n_dmca";
     public static final String P_STABLE = "n_stable";
     public static final String P_CANDIDATES = "n_candidates";
+    public static final String P_BUBBLE = "n_bubble";
+    public static final String P_BAR = "n_bar";
     public static final String P_INTERVAL = "interval";
     public static final String P_THRESHOLD = "threshold";
 
@@ -58,7 +60,7 @@ public final class Tracker {
         HttpURLConnection con = (HttpURLConnection) url.openConnection();
         con.setConnectTimeout(15000);
         con.setReadTimeout(30000);
-        con.setRequestProperty("User-Agent", "PortWatchVI-Android/0.1");
+        con.setRequestProperty("User-Agent", "PortWatchVI-Android/0.2");
         try {
             int code = con.getResponseCode();
             if (code != 200) throw new Exception("HTTP " + code);
@@ -381,7 +383,7 @@ public final class Tracker {
     /** Usado por la interfaz para listar las claves de ajustes. */
     public static JSONObject settingsJson(Context c) throws Exception {
         JSONObject o = new JSONObject();
-        for (String k : new String[]{P_STABLE, P_LEADER, P_MILESTONE, P_SCORE, P_NEWS, P_CANDIDATES, P_LOG, P_EXE, P_DMCA}) o.put(k, on(c, k));
+        for (String k : new String[]{P_BUBBLE, P_BAR, P_STABLE, P_LEADER, P_MILESTONE, P_SCORE, P_NEWS, P_CANDIDATES, P_LOG, P_EXE, P_DMCA}) o.put(k, on(c, k));
         SharedPreferences p = prefs(c);
         o.put(P_INTERVAL, p.getInt(P_INTERVAL, 30));
         o.put(P_THRESHOLD, p.getFloat(P_THRESHOLD, 1.0f));

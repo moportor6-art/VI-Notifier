@@ -294,12 +294,19 @@ function viewRegistro() {
 }
 
 function viewAvisos() {
-  const s = hasBridge ? JSON.parse(PW.getSettings()) : { n_stable: true, n_candidates: true, n_leader: true, n_milestone: true, n_score: true, n_news: true, n_exe: true, n_dmca: true, n_log: false, interval: 30, threshold: 1, notifAllowed: false };
+  const s = hasBridge ? JSON.parse(PW.getSettings()) : { n_bubble: true, n_bar: true, bubbleAllowed: false, n_stable: true, n_candidates: true, n_leader: true, n_milestone: true, n_score: true, n_news: true, n_exe: true, n_dmca: true, n_log: false, interval: 30, threshold: 1, notifAllowed: false };
   const sw = (k, t, d) => `<label class="set"><div>${t}<small>${d}</small></div>
     <span class="sw"><input type="checkbox" data-key="${k}" ${s[k] ? 'checked' : ''}><span></span></span></label>`;
   return `
   ${s.notifAllowed ? '' : `<div class="card warnbox">Las notificaciones están desactivadas para esta app.
     <button class="btn" onclick="PW.enableNotifications()">Activar notificaciones</button></div>`}
+  <h2>Estilo de aviso</h2>
+  ${s.bubbleAllowed ? '' : `<div class="card warnbox">Para las burbujas flotantes, permite <b>"Mostrar sobre otras apps"</b>.
+    <button class="btn" onclick="PW.enableBubbles()">Dar permiso de burbujas</button></div>`}
+  <div class="card" style="padding:4px 14px">
+    ${sw('n_bubble', '💬 Burbuja flotante', 'Como los chat heads de Messenger: arrástrala, tócala para abrir la app o suéltala en la ✕')}
+    ${sw('n_bar', '🔔 También en la barra de notificaciones', 'Si la quitas, solo verás la burbuja')}
+  </div>
   <h2>¿De qué quieres enterarte?</h2>
   <div class="card" style="padding:4px 14px">
     ${sw('n_stable', '🚨 Versión estable', 'Jugable, casi sin crasheos y a 30 FPS o más')}
@@ -319,6 +326,7 @@ function viewAvisos() {
     <div class="set"><div>Avisar si el % cambia al menos<small>Para no recibir avisos por cambios mínimos</small></div>
       <select id="threshold">${[0.5, 1, 2, 5].map((v) => `<option value="${v}" ${Math.abs(s.threshold - v) < .01 ? 'selected' : ''}>${v} pts</option>`).join('')}</select></div>
   </div>
+  <button class="btn" onclick="PW.testBubble()">💬 Probar burbuja</button>
   <button class="btn ghost" onclick="PW.testNotification()">Enviar notificación de prueba</button>
   <div class="foot">Última revisión: ${s.lastCheck ? ago(new Date(s.lastCheck).toISOString()) : 'nunca'} · PortWatch VI Notifier v${hasBridge ? PW.version() : '0.1'}<br>
   Si no te llegan avisos, quita la optimización de batería para esta app.</div>`;

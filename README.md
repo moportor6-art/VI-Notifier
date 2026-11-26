@@ -25,7 +25,11 @@ Funcionan con la app cerrada (WorkManager; mínimo cada 15 min, 30 por defecto):
 | 📰 Noticias, ⏱️ Ejecutable, ⚠️ DMCA | Artículos nuevos, cambios del exe, retiros nuevos |
 | 🕑 Registro detallado | Cada entrada nueva del registro (apagado por defecto) |
 
-Si llegan más de 4 a la vez se agrupan en una. La puntuación usa la misma escala que el sitio de PortWatch.
+Si llegan más de 4 a la vez se agrupan en una.
+
+### Burbuja flotante (estilo Messenger)
+
+Desde la 0.2 los avisos salen como una burbuja redonda flotante, como los *chat heads* clásicos de Facebook Messenger: con contador rojo y un globo con la vista previa durante 5 s. Se puede arrastrar y se pega al borde. Si la tocas, se abre la app; si la sueltas en la ✕ de abajo, se cierra. Necesita el permiso "Mostrar sobre otras apps" (en *Avisos → Dar permiso de burbujas*). En *Avisos* también eliges si quieres la notificación normal en la barra; sin permiso de burbuja, siempre se usa la barra. La puntuación usa la misma escala que el sitio de PortWatch.
 
 ## Compilar
 
